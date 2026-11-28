@@ -79,9 +79,31 @@ p4 = figure(
 )
 p4.vbar(x=counts4['Sub Category'], top=counts4['Count'], width=0.9)
 
-output_file("sub_category_counts.html")
-show(p4)
+#output_file("sub_category_counts.html")
+#show(p4)
 
 
 
 # Feedback given to me has highlighted that some of my datasets were bad. From past assignment troubles I've readjusted how i code these datasets and are a bit more proud of myself. I feel more confident in it and feel ive done better during this assignment. I think i will also need to improve some things and get more datasets in the future of this project.
+
+
+# Checkpoint 3 work
+
+dw = pd.read_csv(r"C:\Users\Blazi\.vscode\data-tech-analytics-final-project-jackbaker26-main\Walmart.csv")
+#print(dw.duplicated().sum())
+#print(dw.isnull().sum().sum())
+#print(len(dw))
+
+unemployment = dw['Weekly_Sales'].value_counts().reset_index()
+unemployment.columns = ['Weekly_Sales', 'Unemployment']
+p5 = figure(
+    x_range=unemployment['Weekly_Sales'].tolist(),
+    x_axis_label='Weekly Sales',
+    y_axis_label='Unemployment',
+    width=800,
+    height=400,
+    tools="pan,wheel_zoom,box_zoom,reset,save"
+)
+p5.vbar(x=unemployment['Weekly_Sales'], top=unemployment['Unemployment'], width=0.9)
+output_file("unemployment.html")
+show(p5)
