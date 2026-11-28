@@ -1,6 +1,12 @@
 import pandas as pd
 from bokeh.plotting import figure, show, output_file
-
+from bokeh.io import save
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 df = pd.read_csv(r"C:\Users\Blazi\.vscode\data-tech-analytics-final-project-jackbaker26-main\target.csv", encoding="latin-1")
 #print(df.duplicated().sum())
@@ -94,16 +100,58 @@ dw = pd.read_csv(r"C:\Users\Blazi\.vscode\data-tech-analytics-final-project-jack
 #print(dw.isnull().sum().sum())
 #print(len(dw))
 
-unemployment = dw['Weekly_Sales'].value_counts().reset_index()
-unemployment.columns = ['Weekly_Sales', 'Unemployment']
+unemployment = dw['Unemployment'].value_counts().reset_index()
+unemployment.columns = ['Unemployment', 'Weekly_Sales']
 p5 = figure(
-    x_range=unemployment['Weekly_Sales'].tolist(),
-    x_axis_label='Weekly Sales',
-    y_axis_label='Unemployment',
-    width=800,
-    height=400,
+    x_axis_label='Unemployment',
+    y_axis_label='Weekly Sales',
+    width=800, height=400,
     tools="pan,wheel_zoom,box_zoom,reset,save"
 )
-p5.vbar(x=unemployment['Weekly_Sales'], top=unemployment['Unemployment'], width=0.9)
-output_file("unemployment.html")
-show(p5)
+p5.vbar(x=unemployment['Unemployment'], top=unemployment['Weekly_Sales'], width=0.9)
+
+#output_file("unemployment.html")
+#show(p5)
+
+holidaysales = (
+    dw.groupby('Holiday_Flag')['Weekly_Sales']
+      .mean()                     
+      .reset_index()
+)
+p6 = figure(
+    x_axis_label='Holiday_Flag',
+    y_axis_label='Weekly Sales',
+    width=800, height=400,
+    tools="pan,wheel_zoom,box_zoom,reset,save"
+)
+p6.vbar(x='Holiday_Flag', top='Weekly_Sales', width=0.9, source=holidaysales)
+p6.xaxis.major_label_overrides = {0: "No Holiday", 1: "Holiday"}  
+#output_file("holidaysales.html")
+#show(p6)
+
+
+# EDA: Doing this checkpoint I took feedback and decided to grab another data source from walmar, This one was about trends depending on temperature holiday seasons etc. I found thay there was some interesting relationships between Weekly_Sales and factors like whther it was a holiday season or not. Unemployment also had the affectr of having more sales when it was nearer the middle of the unemployment scale. Overall very telling and informative.
+
+X = dw.drop(columns=['Weekly_Sales'])
+y = dw['Weekly_Sales']
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+numeric_features = ['Temperature', 'Fuel_Price', 'CPI', 'Unemployment']
+categorical_features = ['Holiday_Flag']
+
+categorical_transformer = OneHotEncoder(drop='first')
+numeric_transformer = Pipeline(steps=[('scaler', StandardScaler())])
+preprocessor = ColumnTransformer(
+    transformers=[
+        ('num', numeric_transformer, numeric_features),
+        ('cat', categorical_transformer, categorical_features)
+    ]
+)
+
+lr_model = Pipeline(steps=[('preprocessor', preprocessor),
+                           ('regressor', LinearRegression())])
+
+lr_model.fit(X_train, y_train)
+predictions = lr_model.predict(X_test)
+print("Predictions:", predictions)
